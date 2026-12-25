@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>رفيق الدراسة | نظام تنظيم المذاكرة وتتبع التقدم</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Tajawal -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Mammoth.js for DOCX preview -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        tajawal: ['Tajawal', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* DOCX Rendered Content Styling */
+        .docx-content h1, .docx-content h2, .docx-content h3 {
+            font-weight: 800;
+            margin-top: 1em;
+            margin-bottom: 0.5em;
+            color: #1e293b;
+        }
+        .docx-content h1 { font-size: 1.5rem; }
+        .docx-content h2 { font-size: 1.25rem; }
+        .docx-content p { margin-bottom: 0.75em; line-height: 1.8; color: #334155; }
+        .docx-content ul, .docx-content ol { padding-right: 1.5rem; margin-bottom: 0.75em; list-style: revert; }
+        .docx-content table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+        .docx-content th, .docx-content td { border: 1px solid #cbd5e1; padding: 0.5rem; text-align: right; }
+        .docx-content th { background-color: #f1f5f9; font-weight: 700; }
+        .docx-content img { max-width: 100%; height: auto; border-radius: 0.5rem; margin: 0.5rem 0; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row antialiased">
+
+    <!-- Sidebar Navigation (Desktop) & Mobile Header -->
+    <aside class="w-full md:w-64 bg-white border-b md:border-b-0 md:border-l border-slate-200 flex-shrink-0 z-20 sticky top-0 md:h-screen flex flex-col">
+        <div class="p-4 md:p-6 flex items-center justify-between border-b border-slate-100">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+                    <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg text-slate-800 leading-tight">رفيق الدراسة</h1>
+                    <p class="text-xs text-slate-500">تنظيم وتتبع ذكي</p>
+                </div>
+            </div>
+            <button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100" onclick="toggleMobileMenu()">
+                <i data-lucide="menu" class="w-6 h-6"></i>
+            </button>
+        </div>
+
+        <nav id="sidebar-nav" class="hidden md:flex flex-col flex-1 p-4 gap-1.5 overflow-y-auto">
+            <button onclick="switchView('dashboard')" id="nav-dashboard" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl font-semibold text-sm transition-all">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                لوحة التحكم
+            </button>
+            <button onclick="switchView('modules')" id="nav-modules" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl font-semibold text-sm transition-all">
+                <i data-lucide="books" class="w-5 h-5"></i>
+                المقاييس والدروس
+            </button>
+            <button onclick="switchView('quiz-center')" id="nav-quiz-center" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl font-semibold text-sm transition-all">
+                <i data-lucide="brain-circuit" class="w-5 h-5"></i>
+                مركز الاختبارات
+            </button>
+
+            <div class="mt-auto pt-4 border-t border-slate-100 space-y-2">
+                <div class="bg-indigo-50/80 rounded-xl p-3.5 border border-indigo-100">
+                    <div class="flex items-center justify-between text-xs font-bold text-indigo-800 mb-1.5">
+                        <span>التقدم العام</span>
+                        <span id="sidebar-progress-text">0%</span>
+                    </div>
+                    <div class="w-full h-2 bg-indigo-200/70 rounded-full overflow-hidden">
+                        <div id="sidebar-progress-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+                <button onclick="confirmResetDemo()" class="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    استعادة البيانات التجريبية
+                </button>
+            </div>
+        </nav>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 p-4 md:p-8 max-w-6xl w-full mx-auto overflow-x-hidden">
+        <!-- Toast Notification Container -->
+        <div id="toast-container" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+        <!-- VIEW: DASHBOARD -->
+        <section id="view-dashboard" class="view-section fade-in space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-slate-800">أهلاً بك في لوحة التحكم 👋</h2>
+                    <p class="text-slate-500 text-sm mt-1">تابع تقدمك في المقاييس الدراسية واختبر مدى إلمامك بالدروس.</p>
+                </div>
+                <button onclick="openModuleModal()" class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-sm shadow-indigo-200 transition-all">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    إضافة مقياس جديد
+                </button>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="library" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500">إجمالي المقاييس</p>
+                        <h3 id="stat-total-modules" class="text-2xl font-extrabold text-slate-800 mt-0.5">0</h3>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="book-open" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500">إجمالي المحاضرات</p>
+                        <h3 id="stat-total-lessons" class="text-2xl font-extrabold text-slate-800 mt-0.5">0</h3>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500">دروس مكتملة</p>
+                        <h3 id="stat-completed-lessons" class="text-2xl font-extrabold text-slate-800 mt-0.5">0</h3>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="trending-up" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500">نسبة الإنجاز</p>
+                        <h3 id="stat-overall-progress" class="text-2xl font-extrabold text-slate-800 mt-0.5">0%</h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Overall Progress Banner & Module Breakdown -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Progress Bars per Module -->
+                <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+                    <div class="flex items-center justify-between mb-5">
+                        <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="bar-chart-3" class="w-5 h-5 text-indigo-600"></i>
+                            تقدمك في كل مقياس
+                        </h3>
+                        <button onclick="switchView('modules')" class="text-xs font-bold text-indigo-600 hover:underline">عرض الكل</button>
+                    </div>
+                    <div id="dashboard-modules-chart" class="space-y-4">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Lesson Status Distribution (Simple Visual Chart) -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 flex flex-col">
+                    <h3 class="font-bold text-slate-800 flex items-center gap-2 mb-5">
+                        <i data-lucide="pie-chart" class="w-5 h-5 text-indigo-600"></i>
+                        توزيع حالة الدروس
+                    </h3>
+                    <div id="dashboard-status-chart" class="flex-1 flex flex-col justify-center gap-4">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW: MODULES LIST -->
+        <section id="view-modules" class="view-section hidden fade-in space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-slate-800">المقاييس الدراسية</h2>
+                    <p class="text-slate-500 text-sm mt-1">أضف مقاييسك، نظم محاضراتك، ودوّن ملاحظاتك لكل درس.</p>
+                </div>
+                <button onclick="openModuleModal()" class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-sm shadow-indigo-200 transition-all">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    مقياس جديد
+                </button>
+            </div>
+            <div id="modules-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+        <!-- VIEW: MODULE DETAIL (LESSONS & QUIZ MANAGEMENT) -->
+        <section id="view-module-detail" class="view-section hidden fade-in space-y-6">
+            <div class="flex items-center gap-2 text-sm text-slate-500 mb-2">
+                <button onclick="switchView('modules')" class="hover:text-indigo-600 flex items-center gap-1 font-semibold">
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    العودة للمقاييس
+                </button>
+            </div>
+
+            <div id="module-detail-header" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
+                <!-- Populated by JS -->
+            </div>
+
+            <!-- Tabs inside Module Detail -->
+            <div class="flex border-b border-slate-200 gap-6">
+                <button onclick="switchModuleTab('lessons')" id="tab-btn-lessons" class="pb-3 font-bold text-sm border-b-2 border-indigo-600 text-indigo-600 flex items-center gap-2 transition-colors">
+                    <i data-lucide="list-checks" class="w-4 h-4"></i>
+                    المحاضرات والدروس
+                </button>
+                <button onclick="switchModuleTab('questions')" id="tab-btn-questions" class="pb-3 font-bold text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2 transition-colors">
+                    <i data-lucide="help-circle" class="w-4 h-4"></i>
+                    بنك أسئلة الاختبار
+                </button>
+            </div>
+
+            <!-- Lessons Tab Content -->
+            <div id="module-tab-lessons" class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-slate-800">قائمة الدروس والمحاضرات</h3>
+                    <button onclick="openLessonModal()" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl font-bold text-xs transition-all">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        إضافة درس
+                    </button>
+                </div>
+                <div id="lessons-list" class="space-y-3">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- Questions Tab Content -->
+            <div id="module-tab-questions" class="hidden space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="font-bold text-slate-800">أسئلة التقييم الذاتي</h3>
+                        <p class="text-xs text-slate-500">اربط كل سؤال بمحاضرة معينة ليحدد لك النظام ما يجب مراجعته بدقة.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="openQuestionModal()" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl font-bold text-xs transition-all">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            إضافة سؤال
+                        </button>
+                        <button onclick="startQuiz(currentModuleId)" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl font-bold text-xs transition-all shadow-sm">
+                            <i data-lucide="play" class="w-4 h-4"></i>
+                            بدء الاختبار الآن
+                        </button>
+                    </div>
+                </div>
+                <div id="questions-list" class="space-y-3">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW: QUIZ CENTER -->
+        <section id="view-quiz-center" class="view-section hidden fade-in space-y-6">
+            <div>
+                <h2 class="text-2xl font-extrabold text-slate-800">مركز الاختبارات التقييمية 🎯</h2>
+                <p class="text-slate-500 text-sm mt-1">اختر مقياساً لبدء الاختبار ومعرفة نسبة إلمامك والنقاط التي تحتاج إلى مراجعة.</p>
+            </div>
+            <div id="quiz-center-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+        <!-- VIEW: ACTIVE QUIZ RUNNER -->
+        <section id="view-quiz-runner" class="view-section hidden fade-in max-w-2xl mx-auto space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 md:p-8">
+                <div class="flex items-center justify-between mb-4">
+                    <span id="quiz-module-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">اسم المقياس</span>
+                    <button onclick="exitQuiz()" class="text-xs font-bold text-slate-400 hover:text-rose-600">إنهاء والعودة</button>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="mb-6">
+                    <div class="flex justify-between text-xs font-bold text-slate-500 mb-2">
+                        <span id="quiz-step-text">السؤال 1 من 5</span>
+                        <span id="quiz-percent-text">20%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="quiz-progress-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 20%"></div>
+                    </div>
+                </div>
+
+                <!-- Question -->
+                <div class="mb-6">
+                    <span id="quiz-lesson-tag" class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md mb-3">
+                        <i data-lucide="book-open" class="w-3 h-3"></i>
+                        موضوع الدرس
+                    </span>
+                    <h3 id="quiz-question-text" class="text-lg md:text-xl font-bold text-slate-800 leading-relaxed">نص السؤال يظهر هنا</h3>
+                </div>
+
+                <!-- Options -->
+                <div id="quiz-options-container" class="space-y-3 mb-8">
+                    <!-- Populated by JS -->
+                </div>
+
+                <div class="flex items-center justify-between pt-4 border-t border-slate-100">
+                    <button id="quiz-prev-btn" onclick="prevQuizQuestion()" class="px-4 py-2.5 rounded-xl font-bold text-sm text-slate-600 hover:bg-slate-100 disabled:opacity-40 transition-colors">
+                        السابق
+                    </button>
+                    <button id="quiz-next-btn" onclick="nextQuizQuestion()" class="px-6 py-2.5 rounded-xl font-bold text-sm bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors">
+                        التالي
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW: QUIZ RESULT -->
+        <section id="view-quiz-result" class="view-section hidden fade-in max-w-3xl mx-auto space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 md:p-8 text-center">
+                <div id="result-icon-bg" class="w-20 h-20 rounded-full mx-auto flex items-center justify-center mb-4">
+                    <i id="result-icon" data-lucide="award" class="w-10 h-10"></i>
+                </div>
+                <h2 class="text-2xl font-extrabold text-slate-800" id="result-title">نتيجة الاختبار</h2>
+                <p class="text-slate-500 text-sm mt-1" id="result-subtitle">ملخص أدائك ونسبة إلمامك بالمقياس</p>
+
+                <div class="grid grid-cols-3 gap-4 my-8 max-w-lg mx-auto">
+                    <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
+                        <p class="text-xs font-semibold text-slate-500">نسبة الإلمام</p>
+                        <p id="result-percentage" class="text-2xl md:text-3xl font-extrabold text-indigo-600 mt-1">0%</p>
+                    </div>
+                    <div class="bg-emerald-50 rounded-2xl p-4 border border-emerald-100">
+                        <p class="text-xs font-semibold text-emerald-700">إجابات صحيحة</p>
+                        <p id="result-correct" class="text-2xl md:text-3xl font-extrabold text-emerald-600 mt-1">0</p>
+                    </div>
+                    <div class="bg-rose-50 rounded-2xl p-4 border border-rose-100">
+                        <p class="text-xs font-semibold text-rose-700">إجابات خاطئة</p>
+                        <p id="result-wrong" class="text-2xl md:text-3xl font-extrabold text-rose-600 mt-1">0</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-3">
+                    <button onclick="startQuiz(currentModuleId)" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm transition-colors">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        إعادة الاختبار
+                    </button>
+                    <button onclick="openModuleDetail(currentModuleId)" class="inline-flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 px-5 py-2.5 rounded-xl font-bold text-sm transition-colors">
+                        العودة للمقياس
+                    </button>
+                </div>
+            </div>
+
+            <!-- Points to Review -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 md:p-8">
+                <h3 class="font-bold text-lg text-slate-800 flex items-center gap-2 mb-4">
+                    <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-500"></i>
+                    النقاط التي يجب مراجعتها
+                </h3>
+                <div id="result-review-list" class="space-y-4">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL: ADD / EDIT MODULE -->
+    <div id="modal-module" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl fade-in">
+            <div class="flex items-center justify-between mb-5">
+                <h3 id="modal-module-title" class="font-bold text-lg text-slate-800">إضافة مقياس جديد</h3>
+                <button onclick="closeModal('modal-module')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-module" onsubmit="saveModule(event)" class="space-y-4">
+                <input type="hidden" id="module-id-input">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">اسم المقياس *</label>
+                    <input type="text" id="module-name-input" required placeholder="مثال: الخوارزميات وهياكل البيانات" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">المعامل (اختياري)</label>
+                        <input type="number" id="module-coef-input" min="1" max="10" value="2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">اللون المميز</label>
+                        <select id="module-color-input" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm bg-white">
+                            <option value="indigo">نيلي (Indigo)</option>
+                            <option value="emerald">أخضر زمردي</option>
+                            <option value="rose">وردي</option>
+                            <option value="amber">كهرماني</option>
+                            <option value="sky">أزرق سماوي</option>
+                            <option value="violet">بنفسجي</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">وصف مختصر</label>
+                    <textarea id="module-desc-input" rows="2" placeholder="نبذة عن محتوى المقياس..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm resize-none"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-module')" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100">إلغاء</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm">حفظ المقياس</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: ADD / EDIT LESSON -->
+    <div id="modal-lesson" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl fade-in my-8">
+            <div class="flex items-center justify-between mb-5">
+                <h3 id="modal-lesson-title" class="font-bold text-lg text-slate-800">إضافة درس جديد</h3>
+                <button onclick="closeModal('modal-lesson')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-lesson" onsubmit="saveLesson(event)" class="space-y-4">
+                <input type="hidden" id="lesson-id-input">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">عنوان المحاضرة / الدرس *</label>
+                    <input type="text" id="lesson-title-input" required placeholder="مثال: المحاضرة 1 - مقدمة في التعقيد الزمني" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">الحالة</label>
+                    <select id="lesson-status-input" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm bg-white">
+                        <option value="todo">لم يبدأ</option>
+                        <option value="in_progress">قيد المذاكرة</option>
+                        <option value="completed">مكتمل</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">ملاحظات سريعة</label>
+                    <textarea id="lesson-notes-input" rows="2" placeholder="أهم القوانين، نقاط تحتاج تركيز، روابط..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm resize-none"></textarea>
+                </div>
+
+                <!-- File Attachment Dropzone -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">ملفات المحاضرة المرفقة (PDF, JPG/PNG, DOCX)</label>
+                    <div id="dropzone"
+                         onclick="document.getElementById('lesson-files-input').click()"
+                         ondragover="handleDragOver(event)"
+                         ondragleave="handleDragLeave(event)"
+                         ondrop="handleDrop(event)"
+                         class="border-2 border-dashed border-slate-300 hover:border-indigo-400 bg-slate-50 hover:bg-indigo-50/40 rounded-xl p-4 text-center cursor-pointer transition-all">
+                        <input type="file" id="lesson-files-input" multiple accept=".pdf,.jpg,.jpeg,.png,.docx,.doc" class="hidden" onchange="handleFileSelect(event)">
+                        <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto mb-2">
+                            <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                        </div>
+                        <p class="text-xs font-bold text-slate-700">اضغط لاختيار الملفات أو اسحبها وأفلتها هنا</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">يدعم: PDF, JPG, PNG, DOCX (الحد الأقصى المقترح 25MB للملف)</p>
+                    </div>
+                    <!-- Attached Files Preview List inside Modal -->
+                    <div id="lesson-modal-files-list" class="mt-3 space-y-2 max-h-40 overflow-y-auto"></div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-lesson')" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100">إلغاء</button>
+                    <button type="submit" id="save-lesson-btn" class="px-5 py-2 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm">حفظ الدرس</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: INLINE FILE PREVIEW -->
+    <div id="modal-file-preview" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-[60] hidden items-center justify-center p-3 md:p-6">
+        <div class="bg-white rounded-2xl w-full max-w-5xl h-[90vh] flex flex-col shadow-2xl overflow-hidden fade-in">
+            <!-- Header -->
+            <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div id="preview-file-icon" class="w-9 h-9 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="file-text" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 id="preview-file-name" class="font-bold text-sm text-slate-800 truncate">اسم الملف</h3>
+                        <p id="preview-file-meta" class="text-[11px] text-slate-500">الحجم • النوع</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <button id="preview-open-tab-btn" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                        فتح في تبويب
+                    </button>
+                    <button id="preview-download-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        تحميل
+                    </button>
+                    <button onclick="closeFilePreview()" class="p-1.5 rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-colors">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+            <!-- Body -->
+            <div id="preview-body" class="flex-1 bg-slate-100 overflow-auto flex items-center justify-center p-4">
+                <!-- Dynamic Content: img, iframe, or docx html -->
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ADD QUESTION -->
+    <div id="modal-question" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl fade-in my-8">
+            <div class="flex items-center justify-between mb-5">
+                <h3 class="font-bold text-lg text-slate-800">إضافة سؤال اختبار</h3>
+                <button onclick="closeModal('modal-question')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-question" onsubmit="saveQuestion(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">نص السؤال *</label>
+                    <textarea id="q-text-input" required rows="2" placeholder="اكتب السؤال هنا..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm resize-none"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">ربط السؤال بمحاضرة (لتحديد نقاط المراجعة)</label>
+                    <select id="q-lesson-input" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm bg-white">
+                        <!-- Populated dynamically -->
+                    </select>
+                </div>
+                <div class="space-y-2">
+                    <label class="block text-xs font-bold text-slate-700">الخيارات (حدد الإجابة الصحيحة) *</label>
+                    <div class="flex items-center gap-2">
+                        <input type="radio" name="correctOption" value="0" checked class="w-4 h-4 text-indigo-600">
+                        <input type="text" id="q-opt-0" required placeholder="الخيار الأول" class="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-sm outline-none focus:border-indigo-500">
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="radio" name="correctOption" value="1" class="w-4 h-4 text-indigo-600">
+                        <input type="text" id="q-opt-1" required placeholder="الخيار الثاني" class="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-sm outline-none focus:border-indigo-500">
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="radio" name="correctOption" value="2" class="w-4 h-4 text-indigo-600">
+                        <input type="text" id="q-opt-2" required placeholder="الخيار الثالث" class="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-sm outline-none focus:border-indigo-500">
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="radio" name="correctOption" value="3" class="w-4 h-4 text-indigo-600">
+                        <input type="text" id="q-opt-3" required placeholder="الخيار الرابع" class="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-sm outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">نصيحة أو شرح للمراجعة (تظهر عند الخطأ)</label>
+                    <input type="text" id="q-tip-input" placeholder="مثال: راجع تعريف التعقيد اللوغاريتمي في الصفحة 4." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-question')" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100">إلغاء</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm">إضافة السؤال</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        const STORAGE_KEY = 'studytrack_ar_data_v1';
+        const DB_NAME = 'StudyTrackFilesDB';
+        const DB_VERSION = 1;
+        const STORE_NAME = 'attachments';
+        const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024; // 25MB
+
+        let db = null;
+        let currentPreviewBlobUrl = null;
+        // Temporary staging for files inside the Lesson Modal
+        let pendingLessonFiles = []; // { id, name, size, type, blob, isNew }
+
+        // IndexedDB Helper Functions
+        function initDB() {
+            return new Promise((resolve, reject) => {
+                if (!window.indexedDB) {
+                    console.warn('IndexedDB not supported');
+                    return resolve(null);
+                }
+                const req = indexedDB.open(DB_NAME, DB_VERSION);
+                req.onupgradeneeded = (e) => {
+                    const database = e.target.result;
+                    if (!database.objectStoreNames.contains(STORE_NAME)) {
+                        database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                    }
+                };
+                req.onsuccess = (e) => {
+                    db = e.target.result;
+                    resolve(db);
+                };
+                req.onerror = (e) => {
+                    console.error('IndexedDB error:', e);
+                    resolve(null);
+                };
+            });
+        }
+
+        function idbSaveFile(fileRecord) {
+            return new Promise((resolve, reject) => {
+                if (!db) return reject(new Error('قاعدة البيانات المحلية غير متاحة'));
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                const store = tx.objectStore(STORE_NAME);
+                const req = store.put(fileRecord);
+                req.onsuccess = () => resolve(true);
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        function idbGetFile(fileId) {
+            return new Promise((resolve, reject) => {
+                if (!db) return reject(new Error('قاعدة البيانات المحلية غير متاحة'));
+                const tx = db.transaction(STORE_NAME, 'readonly');
+                const store = tx.objectStore(STORE_NAME);
+                const req = store.get(fileId);
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        function idbDeleteFile(fileId) {
+            return new Promise((resolve) => {
+                if (!db) return resolve(false);
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                const store = tx.objectStore(STORE_NAME);
+                const req = store.delete(fileId);
+                req.onsuccess = () => resolve(true);
+                req.onerror = () => resolve(false);
+            });
+        }
+
+        function formatBytes(bytes) {
+            if (!bytes || bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        function getFileBadgeInfo(fileName, mimeType) {
+            const ext = (fileName.split('.').pop() || '').toLowerCase();
+            if (ext === 'pdf' || mimeType === 'application/pdf') {
+                return { icon: 'file-text', color: 'bg-rose-100 text-rose-600', label: 'PDF' };
+            }
+            if (['jpg', 'jpeg', 'png', 'webp'].includes(ext) || (mimeType && mimeType.startsWith('image/'))) {
+                return { icon: 'image', color: 'bg-sky-100 text-sky-600', label: ext.toUpperCase() || 'IMG' };
+            }
+            if (['docx', 'doc'].includes(ext) || (mimeType && mimeType.includes('word'))) {
+                return { icon: 'file-type-2', color: 'bg-blue-100 text-blue-600', label: 'DOCX' };
+            }
+            return { icon: 'paperclip', color: 'bg-slate-100 text-slate-600', label: ext.toUpperCase() || 'FILE' };
+        }
+
+        // File Drag & Drop / Selection Handlers
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const dz = document.getElementById('dropzone');
+            dz.classList.add('border-indigo-500', 'bg-indigo-50');
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const dz = document.getElementById('dropzone');
+            dz.classList.remove('border-indigo-500', 'bg-indigo-50');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const dz = document.getElementById('dropzone');
+            dz.classList.remove('border-indigo-500', 'bg-indigo-50');
+            if (e.dataTransfer && e.dataTransfer.files) {
+                processSelectedFiles(Array.from(e.dataTransfer.files));
+            }
+        }
+
+        function handleFileSelect(e) {
+            if (e.target.files) {
+                processSelectedFiles(Array.from(e.target.files));
+            }
+            e.target.value = ''; // Allow re-selecting same file
+        }
+
+        function processSelectedFiles(files) {
+            const allowedExts = ['pdf', 'jpg', 'jpeg', 'png', 'docx', 'doc'];
+            files.forEach(file => {
+                const ext = (file.name.split('.').pop() || '').toLowerCase();
+                if (!allowedExts.includes(ext)) {
+                    showToast(`الصيغة غير مدعومة للملف: ${file.name}`, 'error');
+                    return;
+                }
+                if (file.size > MAX_FILE_SIZE_BYTES) {
+                    showToast(`الملف "${file.name}" كبير جداً (أكبر من 25MB).`, 'error');
+                    return;
+                }
+                pendingLessonFiles.push({
+                    id: generateId('file'),
+                    name: file.name,
+                    size: file.size,
+                    type: file.type || '',
+                    blob: file,
+                    isNew: true
+                });
+            });
+            renderModalFilesList();
+        }
+
+        function removePendingFile(fileId) {
+            const idx = pendingLessonFiles.findIndex(f => f.id === fileId);
+            if (idx !== -1) {
+                const file = pendingLessonFiles[idx];
+                // Mark existing files for deletion only when lesson is saved, or delete immediately if new
+                pendingLessonFiles.splice(idx, 1);
+                if (!file.isNew) {
+                    idbDeleteFile(file.id);
+                    const mod = modules.find(m => m.id === currentModuleId);
+                    const lessonId = document.getElementById('lesson-id-input').value;
+                    const lesson = mod?.lessons.find(l => l.id === lessonId);
+                    if (lesson && lesson.attachments) {
+                        lesson.attachments = lesson.attachments.filter(a => a.id !== file.id);
+                        saveData();
+                    }
+                }
+                renderModalFilesList();
+            }
+        }
+
+        function renderModalFilesList() {
+            const container = document.getElementById('lesson-modal-files-list');
+            if (pendingLessonFiles.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+            container.innerHTML = pendingLessonFiles.map(f => {
+                const info = getFileBadgeInfo(f.name, f.type);
+                return `
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-8 h-8 rounded-lg ${info.color} flex items-center justify-center flex-shrink-0">
+                                <i data-lucide="${info.icon}" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-700 truncate">${f.name}</p>
+                                <p class="text-[10px] text-slate-400">${info.label} • ${formatBytes(f.size)}</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="removePendingFile('${f.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="حذف الملف">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        // Inline File Preview Logic
+        async function openFilePreview(fileId, fileName, fileType, fileSize) {
+            try {
+                const record = await idbGetFile(fileId);
+                if (!record || !record.blob) {
+                    showToast('تعذر العثور على الملف في التخزين المحلي.', 'error');
+                    return;
+                }
+
+                // Cleanup previous blob URL
+                if (currentPreviewBlobUrl) {
+                    URL.revokeObjectURL(currentPreviewBlobUrl);
+                    currentPreviewBlobUrl = null;
+                }
+
+                const blob = record.blob;
+                const name = fileName || record.name;
+                const type = fileType || record.type || blob.type;
+                const size = fileSize || record.size || blob.size;
+                const ext = (name.split('.').pop() || '').toLowerCase();
+                const info = getFileBadgeInfo(name, type);
+
+                // Update Modal Header
+                document.getElementById('preview-file-name').textContent = name;
+                document.getElementById('preview-file-meta').textContent = `${info.label} • ${formatBytes(size)}`;
+                const iconEl = document.getElementById('preview-file-icon');
+                iconEl.className = `w-9 h-9 rounded-lg ${info.color} flex items-center justify-center flex-shrink-0`;
+                iconEl.innerHTML = `<i data-lucide="${info.icon}" class="w-5 h-5"></i>`;
+
+                currentPreviewBlobUrl = URL.createObjectURL(blob);
+
+                // Setup Download & Open in Tab buttons
+                const downloadBtn = document.getElementById('preview-download-btn');
+                downloadBtn.onclick = () => {
+                    const a = document.createElement('a');
+                    a.href = currentPreviewBlobUrl;
+                    a.download = name;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                };
+
+                const openTabBtn = document.getElementById('preview-open-tab-btn');
+                openTabBtn.onclick = () => window.open(currentPreviewBlobUrl, '_blank');
+
+                const body = document.getElementById('preview-body');
+                body.innerHTML = `<div class="text-slate-500 text-sm font-bold flex items-center gap-2"><i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i> جاري تحميل المعاينة...</div>`;
+                openModal('modal-file-preview');
+                lucide.createIcons();
+
+                // Render by file type
+                if (['jpg', 'jpeg', 'png', 'webp'].includes(ext) || (type && type.startsWith('image/'))) {
+                    openTabBtn.classList.remove('hidden');
+                    body.innerHTML = `<img src="${currentPreviewBlobUrl}" alt="${name}" class="max-w-full max-h-full object-contain rounded-xl shadow-md">`;
+                } else if (ext === 'pdf' || type === 'application/pdf') {
+                    openTabBtn.classList.remove('hidden');
+                    body.innerHTML = `<iframe src="${currentPreviewBlobUrl}" class="w-full h-full rounded-xl border border-slate-200 bg-white" title="${name}"></iframe>`;
+                } else if (ext === 'docx') {
+                    openTabBtn.classList.add('hidden');
+                    if (typeof mammoth === 'undefined') {
+                        body.innerHTML = `<div class="bg-white p-8 rounded-xl text-center max-w-md shadow-sm">
+                            <p class="font-bold text-slate-700 mb-2">مكتبة عرض Word غير متاحة حالياً</p>
+                            <p class="text-xs text-slate-500 mb-4">يرجى التحقق من اتصال الإنترنت أو تحميل الملف مباشرة.</p>
+                        </div>`;
+                    } else {
+                        const arrayBuffer = await blob.arrayBuffer();
+                        const result = await mammoth.convertToHtml({ arrayBuffer });
+                        body.innerHTML = `<div class="bg-white w-full max-w-4xl min-h-full p-6 md:p-10 rounded-xl shadow-sm docx-content self-start">${result.value || '<p class="text-slate-400 text-center">المستند فارغ.</p>'}</div>`;
+                    }
+                } else {
+                    openTabBtn.classList.add('hidden');
+                    body.innerHTML = `<div class="bg-white p-8 rounded-2xl text-center max-w-md shadow-sm space-y-3">
+                        <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto"><i data-lucide="file" class="w-7 h-7"></i></div>
+                        <h4 class="font-bold text-slate-800">المعاينة المباشرة غير مدعومة لهذه الصيغة (${ext.toUpperCase()})</h4>
+                        <p class="text-xs text-slate-500">يمكنك تحميل الملف الأصلي وفتحه باستخدام البرنامج المناسب على جهازك.</p>
+                    </div>`;
+                    lucide.createIcons();
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('حدث خطأ أثناء قراءة الملف للمعاينة.', 'error');
+            }
+        }
+
+        function closeFilePreview() {
+            closeModal('modal-file-preview');
+            document.getElementById('preview-body').innerHTML = '';
+            if (currentPreviewBlobUrl) {
+                URL.revokeObjectURL(currentPreviewBlobUrl);
+                currentPreviewBlobUrl = null;
+            }
+        }
+
+        const COLOR_MAP = {
+            indigo: { bg: 'bg-indigo-50', text: 'text-indigo-700', bar: 'bg-indigo-600', border: 'border-indigo-200', badge: 'bg-indigo-100 text-indigo-700' },
+            emerald: { bg: 'bg-emerald-50', text: 'text-emerald-700', bar: 'bg-emerald-500', border: 'border-emerald-200', badge: 'bg-emerald-100 text-emerald-700' },
+            rose: { bg: 'bg-rose-50', text: 'text-rose-700', bar: 'bg-rose-500', border: 'border-rose-200', badge: 'bg-rose-100 text-rose-700' },
+            amber: { bg: 'bg-amber-50', text: 'text-amber-700', bar: 'bg-amber-500', border: 'border-amber-200', badge: 'bg-amber-100 text-amber-700' },
+            sky: { bg: 'bg-sky-50', text: 'text-sky-700', bar: 'bg-sky-500', border: 'border-sky-200', badge: 'bg-sky-100 text-sky-700' },
+            violet: { bg: 'bg-violet-50', text: 'text-violet-700', bar: 'bg-violet-500', border: 'border-violet-200', badge: 'bg-violet-100 text-violet-700' },
+        };
+
+        const STATUS_MAP = {
+            todo: { label: 'لم يبدأ', class: 'bg-slate-100 text-slate-600 border-slate-200' },
+            in_progress: { label: 'قيد المذاكرة', class: 'bg-amber-50 text-amber-700 border-amber-200' },
+            completed: { label: 'مكتمل', class: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
+        };
+
+        // Initial Demo Data
+        function getDemoData() {
+            return [
+                {
+                    id: 'mod-1',
+                    name: 'الخوارزميات وهياكل البيانات',
+                    coef: 4,
+                    color: 'indigo',
+                    description: 'دراسة كفاءة الخوارزميات، القوائم المرتبطة، الأشجار، وخوارزميات الترتيب والبحث.',
+                    lessons: [
+                        { id: 'l-1', title: 'تحليل التعقيد الزمني (Big O Notation)', status: 'completed', notes: 'التركيز على الفرق بين O(n log n) و O(n^2).' },
+                        { id: 'l-2', title: 'القوائم المرتبطة والمكدسات (Stacks & Queues)', status: 'completed', notes: 'المكدس يعمل بمبدأ LIFO والطابور بمبدأ FIFO.' },
+                        { id: 'l-3', title: 'الأشجار الثنائية (Binary Search Trees)', status: 'in_progress', notes: 'مراجعة طرق العبور: In-order, Pre-order, Post-order.' },
+                        { id: 'l-4', title: 'خوارزميات الترتيب السريع (QuickSort & MergeSort)', status: 'todo', notes: '' }
+                    ],
+                    questions: [
+                        {
+                            id: 'q-1',
+                            lessonId: 'l-1',
+                            text: 'ما هو التعقيد الزمني لخوارزمية البحث الثنائي (Binary Search) في أسوأ الحالات؟',
+                            options: ['O(n)', 'O(log n)', 'O(n^2)', 'O(1)'],
+                            correctIndex: 1,
+                            tip: 'البحث الثنائي يقسم مجال البحث إلى النصف في كل خطوة، لذا تعقيده لوغاريتمي.'
+                        },
+                        {
+                            id: 'q-2',
+                            lessonId: 'l-2',
+                            text: 'أي بنية بيانات تعمل بمبدأ "آخر من يدخل هو أول من يخرج" (LIFO)؟',
+                            options: ['الطابور (Queue)', 'القائمة المرتبطة', 'المكدس (Stack)', 'الشجرة الثنائية'],
+                            correctIndex: 2,
+                            tip: 'تذكر مثال كومة الصحون فوق بعضها: آخر صحن تضعه هو أول صحن ترفعه.'
+                        },
+                        {
+                            id: 'q-3',
+                            lessonId: 'l-3',
+                            text: 'في شجرة البحث الثنائية، أي نوع من العبور يعطينا العناصر مرتبة تصاعدياً؟',
+                            options: ['Pre-order', 'Post-order', 'In-order', 'Level-order'],
+                            correctIndex: 2,
+                            tip: 'العبور In-order يزور اليسار ثم الجذر ثم اليمين.'
+                        }
+                    ]
+                },
+                {
+                    id: 'mod-2',
+                    name: 'قواعد البيانات (SQL)',
+                    coef: 3,
+                    color: 'emerald',
+                    description: 'تصميم الجداول، العلاقات، التطبيع (Normalization)، واستعلامات SQL المتقدمة.',
+                    lessons: [
+                        { id: 'l-5', title: 'مخطط الكيانات والعلاقات (ERD)', status: 'completed', notes: 'فهم العلاقة 1:N و M:N.' },
+                        { id: 'l-6', title: 'استعلامات SELECT والربط (JOINs)', status: 'in_progress', notes: 'الفرق بين INNER JOIN و LEFT JOIN.' },
+                        { id: 'l-7', title: 'التطبيع (Normalization 1NF, 2NF, 3NF)', status: 'todo', notes: '' }
+                    ],
+                    questions: [
+                        {
+                            id: 'q-4',
+                            lessonId: 'l-6',
+                            text: 'أي نوع من الـ JOIN يرجع جميع الصفوف من الجدول الأيسر حتى لو لم يوجد تطابق في الجدول الأيمن؟',
+                            options: ['INNER JOIN', 'RIGHT JOIN', 'LEFT JOIN', 'CROSS JOIN'],
+                            correctIndex: 2,
+                            tip: 'LEFT JOIN يحافظ على كامل بيانات الجدول الأيسر ويضع NULL في حال عدم التطابق.'
+                        },
+                        {
+                            id: 'q-5',
+                            lessonId: 'l-5',
+                            text: 'ما هو المفتاح الذي يربط جدولاً بمفتاح أساسي في جدول آخر؟',
+                            options: ['Primary Key', 'Foreign Key', 'Unique Key', 'Index'],
+                            correctIndex: 1,
+                            tip: 'المفتاح الأجنبي (Foreign Key) هو الذي يؤسس العلاقة بين الجداول.'
+                        }
+                    ]
+                }
+            ];
+        }
+
+        // State
+        let modules = [];
+        let currentModuleId = null;
+        let currentQuiz = {
+            moduleId: null,
+            questions: [],
+            currentIndex: 0,
+            answers: {}
+        };
+
+        // Load & Save
+        function loadData() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                try {
+                    modules = JSON.parse(raw);
+                } catch (e) {
+                    modules = getDemoData();
+                }
+            } else {
+                modules = getDemoData();
+                saveData();
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(modules));
+            updateSidebarProgress();
+        }
+
+        function confirmResetDemo() {
+            if (confirm('هل تريد استعادة البيانات التجريبية؟ سيتم استبدال البيانات الحالية.')) {
+                modules = getDemoData();
+                saveData();
+                switchView('dashboard');
+                showToast('تمت استعادة البيانات التجريبية بنجاح', 'success');
+            }
+        }
+
+        // Helpers
+        function generateId(prefix) {
+            return prefix + '-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+        }
+
+        function getModuleProgress(mod) {
+            if (!mod.lessons || mod.lessons.length === 0) return 0;
+            const completed = mod.lessons.filter(l => l.status === 'completed').length;
+            return Math.round((completed / mod.lessons.length) * 100);
+        }
+
+        function getGlobalStats() {
+            let totalModules = modules.length;
+            let totalLessons = 0;
+            let completedLessons = 0;
+            let inProgressLessons = 0;
+            let todoLessons = 0;
+
+            modules.forEach(m => {
+                totalLessons += m.lessons.length;
+                m.lessons.forEach(l => {
+                    if (l.status === 'completed') completedLessons++;
+                    else if (l.status === 'in_progress') inProgressLessons++;
+                    else todoLessons++;
+                });
+            });
+
+            const overallProgress = totalLessons === 0 ? 0 : Math.round((completedLessons / totalLessons) * 100);
+            return { totalModules, totalLessons, completedLessons, inProgressLessons, todoLessons, overallProgress };
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const colors = type === 'success' ? 'bg-emerald-600 text-white' : (type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-800 text-white');
+            el.className = `${colors} px-4 py-3 rounded-xl shadow-lg text-sm font-bold flex items-center gap-2 pointer-events-auto fade-in`;
+            el.innerHTML = `<i data-lucide="${type === 'success' ? 'check-circle' : 'info'}" class="w-4 h-4"></i><span>${message}</span>`;
+            container.appendChild(el);
+            lucide.createIcons();
+            setTimeout(() => el.remove(), 3000);
+        }
+
+        function toggleMobileMenu() {
+            const nav = document.getElementById('sidebar-nav');
+            nav.classList.toggle('hidden');
+            nav.classList.toggle('flex');
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        // Navigation
+        function switchView(viewName) {
+            document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+            const target = document.getElementById('view-' + viewName);
+            if (target) target.classList.remove('hidden');
+
+            // Update sidebar active state
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-50', 'text-indigo-700');
+                btn.classList.add('text-slate-600', 'hover:bg-slate-50');
+            });
+            const activeNav = document.getElementById('nav-' + viewName);
+            if (activeNav) {
+                activeNav.classList.add('bg-indigo-50', 'text-indigo-700');
+                activeNav.classList.remove('text-slate-600', 'hover:bg-slate-50');
+            }
+
+            // Close mobile nav on click
+            if (window.innerWidth < 768) {
+                document.getElementById('sidebar-nav').classList.add('hidden');
+                document.getElementById('sidebar-nav').classList.remove('flex');
+            }
+
+            if (viewName === 'dashboard') renderDashboard();
+            if (viewName === 'modules') renderModulesGrid();
+            if (viewName === 'quiz-center') renderQuizCenter();
+
+            lucide.createIcons();
+        }
+
+        function updateSidebarProgress() {
+            const stats = getGlobalStats();
+            document.getElementById('sidebar-progress-text').textContent = stats.overallProgress + '%';
+            document.getElementById('sidebar-progress-bar').style.width = stats.overallProgress + '%';
+        }
+
+        // Render Dashboard
+        function renderDashboard() {
+            const stats = getGlobalStats();
+            document.getElementById('stat-total-modules').textContent = stats.totalModules;
+            document.getElementById('stat-total-lessons').textContent = stats.totalLessons;
+            document.getElementById('stat-completed-lessons').textContent = stats.completedLessons;
+            document.getElementById('stat-overall-progress').textContent = stats.overallProgress + '%';
+
+            // Module chart
+            const chartEl = document.getElementById('dashboard-modules-chart');
+            if (modules.length === 0) {
+                chartEl.innerHTML = `<p class="text-sm text-slate-400 text-center py-6">لا توجد مقاييس بعد. أضف مقياسك الأول لتبدأ التتبع!</p>`;
+            } else {
+                chartEl.innerHTML = modules.map(mod => {
+                    const prog = getModuleProgress(mod);
+                    const c = COLOR_MAP[mod.color] || COLOR_MAP.indigo;
+                    return `
+                        <div class="cursor-pointer group" onclick="openModuleDetail('${mod.id}')">
+                            <div class="flex items-center justify-between text-sm mb-1.5">
+                                <span class="font-bold text-slate-700 group-hover:text-indigo-600 transition-colors">${mod.name}</span>
+                                <span class="font-bold text-xs ${c.text}">${prog}%</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full ${c.bar} rounded-full transition-all duration-500" style="width: ${prog}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Status distribution
+            const statusChart = document.getElementById('dashboard-status-chart');
+            const total = stats.totalLessons || 1;
+            const compP = Math.round((stats.completedLessons / total) * 100);
+            const progP = Math.round((stats.inProgressLessons / total) * 100);
+            const todoP = Math.round((stats.todoLessons / total) * 100);
+
+            statusChart.innerHTML = `
+                <div class="space-y-4">
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span class="text-emerald-700">مكتمل (${stats.completedLessons})</span>
+                            <span class="text-emerald-700">${compP}%</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-emerald-500 rounded-full" style="width: ${compP}%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span class="text-amber-700">قيد المذاكرة (${stats.inProgressLessons})</span>
+                            <span class="text-amber-700">${progP}%</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-amber-400 rounded-full" style="width: ${progP}%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span class="text-slate-600">لم يبدأ (${stats.todoLessons})</span>
+                            <span class="text-slate-600">${todoP}%</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-slate-300 rounded-full" style="width: ${todoP}%"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Render Modules Grid
+        function renderModulesGrid() {
+            const grid = document.getElementById('modules-grid');
+            if (modules.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+                        <i data-lucide="folder-plus" class="w-12 h-12 text-slate-300 mx-auto mb-3"></i>
+                        <h3 class="font-bold text-slate-700">لا توجد مقاييس حالياً</h3>
+                        <p class="text-sm text-slate-500 mb-4">ابدأ بإضافة أول مقياس دراسي لتنظيم محاضراتك.</p>
+                        <button onclick="openModuleModal()" class="bg-indigo-600 text-white px-5 py-2 rounded-xl font-bold text-sm">إضافة مقياس</button>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = modules.map(mod => {
+                const prog = getModuleProgress(mod);
+                const c = COLOR_MAP[mod.color] || COLOR_MAP.indigo;
+                const completedCount = mod.lessons.filter(l => l.status === 'completed').length;
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-all p-5 flex flex-col">
+                        <div class="flex items-start justify-between gap-2 mb-3">
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${c.badge}">المعامل: ${mod.coef || 1}</span>
+                            <div class="flex items-center gap-1">
+                                <button onclick="openModuleModal('${mod.id}')" class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors" title="تعديل">
+                                    <i data-lucide="edit-2" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="deleteModule('${mod.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="حذف">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <h3 onclick="openModuleDetail('${mod.id}')" class="font-bold text-lg text-slate-800 hover:text-indigo-600 cursor-pointer mb-1.5">${mod.name}</h3>
+                        <p class="text-xs text-slate-500 line-clamp-2 mb-4 flex-1">${mod.description || 'لا يوجد وصف لهذا المقياس.'}</p>
+
+                        <div class="mb-4">
+                            <div class="flex justify-between text-xs font-bold mb-1.5">
+                                <span class="text-slate-600">${completedCount} / ${mod.lessons.length} دروس مكتملة</span>
+                                <span class="${c.text}">${prog}%</span>
+                            </div>
+                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full ${c.bar} rounded-full transition-all" style="width: ${prog}%"></div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 pt-3 border-t border-slate-100">
+                            <button onclick="openModuleDetail('${mod.id}')" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white py-2 rounded-xl text-xs font-bold transition-colors">
+                                فتح الدروس
+                            </button>
+                            <button onclick="startQuiz('${mod.id}')" class="px-3 py-2 rounded-xl text-xs font-bold ${c.bg} ${c.text} hover:opacity-90 transition-opacity flex items-center gap-1">
+                                <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                                اختبار
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Module CRUD
+        function openModuleModal(editId = null) {
+            document.getElementById('form-module').reset();
+            if (editId) {
+                const mod = modules.find(m => m.id === editId);
+                if (!mod) return;
+                document.getElementById('modal-module-title').textContent = 'تعديل المقياس';
+                document.getElementById('module-id-input').value = mod.id;
+                document.getElementById('module-name-input').value = mod.name;
+                document.getElementById('module-coef-input').value = mod.coef || 1;
+                document.getElementById('module-color-input').value = mod.color || 'indigo';
+                document.getElementById('module-desc-input').value = mod.description || '';
+            } else {
+                document.getElementById('modal-module-title').textContent = 'إضافة مقياس جديد';
+                document.getElementById('module-id-input').value = '';
+            }
+            openModal('modal-module');
+        }
+
+        function saveModule(e) {
+            e.preventDefault();
+            const id = document.getElementById('module-id-input').value;
+            const name = document.getElementById('module-name-input').value.trim();
+            const coef = parseInt(document.getElementById('module-coef-input').value) || 1;
+            const color = document.getElementById('module-color-input').value;
+            const description = document.getElementById('module-desc-input').value.trim();
+
+            if (id) {
+                const mod = modules.find(m => m.id === id);
+                if (mod) {
+                    mod.name = name;
+                    mod.coef = coef;
+                    mod.color = color;
+                    mod.description = description;
+                    showToast('تم تحديث المقياس بنجاح', 'success');
+                }
+            } else {
+                modules.push({
+                    id: generateId('mod'),
+                    name, coef, color, description,
+                    lessons: [],
+                    questions: []
+                });
+                showToast('تمت إضافة المقياس الجديد', 'success');
+            }
+            saveData();
+            closeModal('modal-module');
+            renderModulesGrid();
+            renderDashboard();
+        }
+
+        function deleteModule(id) {
+            if (confirm('هل أنت متأكد من حذف هذا المقياس وجميع دروسه وأسئلته؟')) {
+                modules = modules.filter(m => m.id !== id);
+                saveData();
+                renderModulesGrid();
+                renderDashboard();
+                showToast('تم حذف المقياس', 'info');
+            }
+        }
+
+        // Module Detail View
+        function openModuleDetail(modId) {
+            currentModuleId = modId;
+            const mod = modules.find(m => m.id === modId);
+            if (!mod) return;
+
+            document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById('view-module-detail').classList.remove('hidden');
+
+            const c = COLOR_MAP[mod.color] || COLOR_MAP.indigo;
+            const prog = getModuleProgress(mod);
+
+            document.getElementById('module-detail-header').innerHTML = `
+                <div class="space-y-1.5">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${c.badge}">المعامل: ${mod.coef}</span>
+                        <span class="text-xs font-bold text-slate-400">• ${mod.lessons.length} دروس • ${mod.questions.length} أسئلة</span>
+                    </div>
+                    <h2 class="text-2xl font-extrabold text-slate-800">${mod.name}</h2>
+                    <p class="text-sm text-slate-500 max-w-2xl">${mod.description || ''}</p>
+                </div>
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 min-w-[200px]">
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 flex-1">
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span>التقدم</span>
+                            <span class="${c.text}">${prog}%</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                            <div class="h-full ${c.bar} rounded-full transition-all" style="width: ${prog}%"></div>
+                        </div>
+                    </div>
+                    <button onclick="startQuiz('${mod.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-3 rounded-xl font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition-colors">
+                        <i data-lucide="play" class="w-4 h-4"></i>
+                        اختبر نفسك
+                    </button>
+                </div>
+            `;
+
+            switchModuleTab('lessons');
+            renderLessonsList();
+            renderQuestionsList();
+            lucide.createIcons();
+        }
+
+        function switchModuleTab(tab) {
+            const lessonsBtn = document.getElementById('tab-btn-lessons');
+            const questionsBtn = document.getElementById('tab-btn-questions');
+            const lessonsTab = document.getElementById('module-tab-lessons');
+            const questionsTab = document.getElementById('module-tab-questions');
+
+            if (tab === 'lessons') {
+                lessonsBtn.classList.add('border-indigo-600', 'text-indigo-600');
+                lessonsBtn.classList.remove('border-transparent', 'text-slate-500');
+                questionsBtn.classList.remove('border-indigo-600', 'text-indigo-600');
+                questionsBtn.classList.add('border-transparent', 'text-slate-500');
+                lessonsTab.classList.remove('hidden');
+                questionsTab.classList.add('hidden');
+            } else {
+                questionsBtn.classList.add('border-indigo-600', 'text-indigo-600');
+                questionsBtn.classList.remove('border-transparent', 'text-slate-500');
+                lessonsBtn.classList.remove('border-indigo-600', 'text-indigo-600');
+                lessonsBtn.classList.add('border-transparent', 'text-slate-500');
+                questionsTab.classList.remove('hidden');
+                lessonsTab.classList.add('hidden');
+            }
+        }
+
+        // Lessons CRUD
+        function renderLessonsList() {
+            const mod = modules.find(m => m.id === currentModuleId);
+            const list = document.getElementById('lessons-list');
+            if (!mod || mod.lessons.length === 0) {
+                list.innerHTML = `<div class="bg-white p-8 rounded-2xl border border-dashed border-slate-300 text-center text-sm text-slate-400">لا توجد دروس في هذا المقياس بعد. اضغط على "إضافة درس" للبدء.</div>`;
+                return;
+            }
+
+            list.innerHTML = mod.lessons.map((lesson, idx) => {
+                const st = STATUS_MAP[lesson.status] || STATUS_MAP.todo;
+                const attachments = lesson.attachments || [];
+                const attachBadge = attachments.length > 0
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">📄 ${attachments.length} مرفق</span>`
+                    : '';
+
+                const attachListHtml = attachments.length > 0
+                    ? `<div class="flex flex-wrap gap-2 mt-2.5">
+                        ${attachments.map(att => {
+                            const info = getFileBadgeInfo(att.name, att.type);
+                            const safeName = att.name.replace(/'/g, "\\'");
+                            return `
+                                <button type="button" onclick="openFilePreview('${att.id}', '${safeName}', '${att.type || ''}', ${att.size || 0})"
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-200 hover:text-indigo-700 text-slate-600 transition-colors">
+                                    <i data-lucide="${info.icon}" class="w-3.5 h-3.5"></i>
+                                    <span class="max-w-[140px] truncate">${att.name}</span>
+                                    <span class="text-[10px] opacity-70">معاينة</span>
+                                </button>
+                            `;
+                        }).join('')}
+                       </div>`
+                    : '';
+
+                return `
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                        <div class="flex items-start gap-3 flex-1 min-w-0">
+                            <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">${idx + 1}</span>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h4 class="font-bold text-slate-800 text-sm">${lesson.title}</h4>
+                                    ${attachBadge}
+                                </div>
+                                ${lesson.notes ? `<p class="text-xs text-slate-500 mt-1 flex items-start gap-1"><i data-lucide="sticky-note" class="w-3.5 h-3.5 text-amber-500 flex-shrink-0 mt-0.5"></i>${lesson.notes}</p>` : ''}
+                                ${attachListHtml}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 self-end sm:self-center flex-shrink-0">
+                            <select onchange="updateLessonStatus('${lesson.id}', this.value)" class="text-xs font-bold px-3 py-1.5 rounded-lg border outline-none cursor-pointer ${st.class}">
+                                <option value="todo" ${lesson.status === 'todo' ? 'selected' : ''}>لم يبدأ</option>
+                                <option value="in_progress" ${lesson.status === 'in_progress' ? 'selected' : ''}>قيد المذاكرة</option>
+                                <option value="completed" ${lesson.status === 'completed' ? 'selected' : ''}>مكتمل</option>
+                            </select>
+                            <button onclick="openLessonModal('${lesson.id}')" class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
+                            <button onclick="deleteLesson('${lesson.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function openLessonModal(editId = null) {
+            document.getElementById('form-lesson').reset();
+            pendingLessonFiles = [];
+            if (editId) {
+                const mod = modules.find(m => m.id === currentModuleId);
+                const lesson = mod?.lessons.find(l => l.id === editId);
+                if (!lesson) return;
+                document.getElementById('modal-lesson-title').textContent = 'تعديل الدرس';
+                document.getElementById('lesson-id-input').value = lesson.id;
+                document.getElementById('lesson-title-input').value = lesson.title;
+                document.getElementById('lesson-status-input').value = lesson.status;
+                document.getElementById('lesson-notes-input').value = lesson.notes || '';
+                if (lesson.attachments && lesson.attachments.length > 0) {
+                    pendingLessonFiles = lesson.attachments.map(a => ({ ...a, isNew: false }));
+                }
+            } else {
+                document.getElementById('modal-lesson-title').textContent = 'إضافة درس جديد';
+                document.getElementById('lesson-id-input').value = '';
+            }
+            renderModalFilesList();
+            openModal('modal-lesson');
+        }
+
+        async function saveLesson(e) {
+            e.preventDefault();
+            const mod = modules.find(m => m.id === currentModuleId);
+            if (!mod) return;
+            const saveBtn = document.getElementById('save-lesson-btn');
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'جاري الحفظ...';
+
+            try {
+                const id = document.getElementById('lesson-id-input').value;
+                const title = document.getElementById('lesson-title-input').value.trim();
+                const status = document.getElementById('lesson-status-input').value;
+                const notes = document.getElementById('lesson-notes-input').value.trim();
+
+                // Save new blobs into IndexedDB
+                const attachmentsMeta = [];
+                for (const f of pendingLessonFiles) {
+                    if (f.isNew && f.blob) {
+                        await idbSaveFile({
+                            id: f.id,
+                            name: f.name,
+                            size: f.size,
+                            type: f.type,
+                            blob: f.blob
+                        });
+                    }
+                    attachmentsMeta.push({
+                        id: f.id,
+                        name: f.name,
+                        size: f.size,
+                        type: f.type
+                    });
+                }
+
+                if (id) {
+                    const lesson = mod.lessons.find(l => l.id === id);
+                    if (lesson) {
+                        lesson.title = title;
+                        lesson.status = status;
+                        lesson.notes = notes;
+                        lesson.attachments = attachmentsMeta;
+                        showToast('تم تحديث الدرس والمرفقات بنجاح', 'success');
+                    }
+                } else {
+                    mod.lessons.push({
+                        id: generateId('l'),
+                        title, status, notes,
+                        attachments: attachmentsMeta
+                    });
+                    showToast('تمت إضافة الدرس والمرفقات بنجاح', 'success');
+                }
+                saveData();
+                closeModal('modal-lesson');
+                openModuleDetail(currentModuleId);
+            } catch (err) {
+                console.error(err);
+                showToast('حدث خطأ أثناء حفظ الملفات المرفقة.', 'error');
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'حفظ الدرس';
+            }
+        }
+
+        function updateLessonStatus(lessonId, newStatus) {
+            const mod = modules.find(m => m.id === currentModuleId);
+            const lesson = mod?.lessons.find(l => l.id === lessonId);
+            if (lesson) {
+                lesson.status = newStatus;
+                saveData();
+                openModuleDetail(currentModuleId);
+            }
+        }
+
+        function deleteLesson(lessonId) {
+            const mod = modules.find(m => m.id === currentModuleId);
+            if (!mod) return;
+            if (confirm('حذف هذا الدرس وجميع ملفاته المرفقة؟')) {
+                const lesson = mod.lessons.find(l => l.id === lessonId);
+                if (lesson && lesson.attachments) {
+                    lesson.attachments.forEach(att => idbDeleteFile(att.id));
+                }
+                mod.lessons = mod.lessons.filter(l => l.id !== lessonId);
+                saveData();
+                openModuleDetail(currentModuleId);
+                showToast('تم حذف الدرس', 'info');
+            }
+        }
+
+        // Questions CRUD
+        function renderQuestionsList() {
+            const mod = modules.find(m => m.id === currentModuleId);
+            const list = document.getElementById('questions-list');
+            if (!mod || mod.questions.length === 0) {
+                list.innerHTML = `<div class="bg-white p-8 rounded-2xl border border-dashed border-slate-300 text-center text-sm text-slate-400">لا توجد أسئلة اختبار مضافة لهذا المقياس بعد.</div>`;
+                return;
+            }
+
+            list.innerHTML = mod.questions.map((q, idx) => {
+                const lesson = mod.lessons.find(l => l.id === q.lessonId);
+                return `
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-2">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">${lesson ? lesson.title : 'سؤال عام'}</span>
+                                <h4 class="font-bold text-slate-800 text-sm mt-1.5">${idx + 1}. ${q.text}</h4>
+                            </div>
+                            <button onclick="deleteQuestion('${q.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </div>
+                        <p class="text-xs text-emerald-700 font-semibold">الإجابة الصحيحة: ${q.options[q.correctIndex]}</p>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function openQuestionModal() {
+            const mod = modules.find(m => m.id === currentModuleId);
+            if (!mod) return;
+            document.getElementById('form-question').reset();
+            const select = document.getElementById('q-lesson-input');
+            select.innerHTML = `<option value="">عام (غير مرتبط بمحاضرة محددة)</option>` +
+                mod.lessons.map(l => `<option value="${l.id}">${l.title}</option>`).join('');
+            openModal('modal-question');
+        }
+
+        function saveQuestion(e) {
+            e.preventDefault();
+            const mod = modules.find(m => m.id === currentModuleId);
+            if (!mod) return;
+
+            const text = document.getElementById('q-text-input').value.trim();
+            const lessonId = document.getElementById('q-lesson-input').value;
+            const options = [
+                document.getElementById('q-opt-0').value.trim(),
+                document.getElementById('q-opt-1').value.trim(),
+                document.getElementById('q-opt-2').value.trim(),
+                document.getElementById('q-opt-3').value.trim(),
+            ];
+            const correctIndex = parseInt(document.querySelector('input[name="correctOption"]:checked').value);
+            const tip = document.getElementById('q-tip-input').value.trim();
+
+            mod.questions.push({ id: generateId('q'), lessonId, text, options, correctIndex, tip });
+            saveData();
+            closeModal('modal-question');
+            renderQuestionsList();
+            showToast('تمت إضافة السؤال بنجاح', 'success');
+        }
+
+        function deleteQuestion(qId) {
+            const mod = modules.find(m => m.id === currentModuleId);
+            if (!mod) return;
+            if (confirm('حذف هذا السؤال؟')) {
+                mod.questions = mod.questions.filter(q => q.id !== qId);
+                saveData();
+                renderQuestionsList();
+                showToast('تم حذف السؤال', 'info');
+            }
+        }
+
+        // Quiz Center
+        function renderQuizCenter() {
+            const grid = document.getElementById('quiz-center-grid');
+            if (modules.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center text-slate-400 py-10">أضف مقاييس أولاً لتتمكن من إجراء الاختبارات.</div>`;
+                return;
+            }
+            grid.innerHTML = modules.map(mod => {
+                const c = COLOR_MAP[mod.color] || COLOR_MAP.indigo;
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="w-11 h-11 rounded-xl ${c.bg} ${c.text} flex items-center justify-center mb-3">
+                                <i data-lucide="file-question" class="w-6 h-6"></i>
+                            </div>
+                            <h3 class="font-bold text-slate-800 text-lg">${mod.name}</h3>
+                            <p class="text-xs text-slate-500 mt-1 mb-4">يحتوي على <span class="font-bold text-slate-700">${mod.questions.length}</span> أسئلة تقييمية</p>
+                        </div>
+                        <button onclick="startQuiz('${mod.id}')" class="w-full py-2.5 rounded-xl font-bold text-sm text-white ${mod.questions.length > 0 ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-slate-300 cursor-not-allowed'} transition-colors" ${mod.questions.length === 0 ? 'disabled' : ''}>
+                            ${mod.questions.length > 0 ? 'بدء الاختبار الآن' : 'لا توجد أسئلة بعد'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Quiz Runner
+        function startQuiz(modId) {
+            const mod = modules.find(m => m.id === modId);
+            if (!mod) return;
+            if (!mod.questions || mod.questions.length === 0) {
+                showToast('أضف سؤالاً واحداً على الأقل لهذا المقياس لبدء الاختبار', 'error');
+                openModuleDetail(modId);
+                switchModuleTab('questions');
+                return;
+            }
+
+            currentModuleId = modId;
+            currentQuiz = {
+                moduleId: modId,
+                questions: [...mod.questions],
+                currentIndex: 0,
+                answers: {}
+            };
+
+            document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById('view-quiz-runner').classList.remove('hidden');
+            renderQuizQuestion();
+        }
+
+        function renderQuizQuestion() {
+            const mod = modules.find(m => m.id === currentQuiz.moduleId);
+            const q = currentQuiz.questions[currentQuiz.currentIndex];
+            const total = currentQuiz.questions.length;
+            const currentNum = currentQuiz.currentIndex + 1;
+            const percent = Math.round((currentNum / total) * 100);
+
+            document.getElementById('quiz-module-badge').textContent = mod.name;
+            document.getElementById('quiz-step-text').textContent = `السؤال ${currentNum} من ${total}`;
+            document.getElementById('quiz-percent-text').textContent = `${percent}%`;
+            document.getElementById('quiz-progress-bar').style.width = `${percent}%`;
+
+            const lesson = mod.lessons.find(l => l.id === q.lessonId);
+            document.getElementById('quiz-lesson-tag').innerHTML = `<i data-lucide="book-open" class="w-3 h-3"></i> ${lesson ? lesson.title : 'سؤال عام في المقياس'}`;
+            document.getElementById('quiz-question-text').textContent = q.text;
+
+            const selectedOpt = currentQuiz.answers[q.id];
+            const container = document.getElementById('quiz-options-container');
+            container.innerHTML = q.options.map((opt, idx) => {
+                const isSelected = selectedOpt === idx;
+                return `
+                    <button onclick="selectQuizOption('${q.id}', ${idx})" class="w-full text-right p-4 rounded-xl border-2 transition-all font-semibold text-sm flex items-center justify-between ${isSelected ? 'border-indigo-600 bg-indigo-50 text-indigo-800' : 'border-slate-200 hover:border-indigo-300 bg-white text-slate-700'}">
+                        <span>${opt}</span>
+                        <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center ${isSelected ? 'border-indigo-600 bg-indigo-600' : 'border-slate-300'}">
+                            ${isSelected ? '<span class="w-2 h-2 rounded-full bg-white"></span>' : ''}
+                        </span>
+                    </button>
+                `;
+            }).join('');
+
+            document.getElementById('quiz-prev-btn').disabled = currentQuiz.currentIndex === 0;
+            document.getElementById('quiz-next-btn').textContent = currentNum === total ? 'إنهاء وعرض النتيجة' : 'التالي';
+            lucide.createIcons();
+        }
+
+        function selectQuizOption(qId, optIdx) {
+            currentQuiz.answers[qId] = optIdx;
+            renderQuizQuestion();
+        }
+
+        function prevQuizQuestion() {
+            if (currentQuiz.currentIndex > 0) {
+                currentQuiz.currentIndex--;
+                renderQuizQuestion();
+            }
+        }
+
+        function nextQuizQuestion() {
+            const q = currentQuiz.questions[currentQuiz.currentIndex];
+            if (currentQuiz.answers[q.id] === undefined) {
+                showToast('الرجاء اختيار إجابة قبل المتابعة', 'error');
+                return;
+            }
+            if (currentQuiz.currentIndex < currentQuiz.questions.length - 1) {
+                currentQuiz.currentIndex++;
+                renderQuizQuestion();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        function exitQuiz() {
+            if (confirm('هل تريد إلغاء الاختبار الحالي؟')) {
+                switchView('quiz-center');
+            }
+        }
+
+        // Quiz Results & Review Points
+        function finishQuiz() {
+            const mod = modules.find(m => m.id === currentQuiz.moduleId);
+            let correct = 0;
+            let wrongItems = [];
+
+            currentQuiz.questions.forEach(q => {
+                const userAns = currentQuiz.answers[q.id];
+                if (userAns === q.correctIndex) {
+                    correct++;
+                } else {
+                    const lesson = mod.lessons.find(l => l.id === q.lessonId);
+                    wrongItems.push({ question: q, userAns, lesson });
+                }
+            });
+
+            const total = currentQuiz.questions.length;
+            const percentage = Math.round((correct / total) * 100);
+
+            document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById('view-quiz-result').classList.remove('hidden');
+
+            const iconBg = document.getElementById('result-icon-bg');
+            const title = document.getElementById('result-title');
+            if (percentage >= 80) {
+                iconBg.className = 'w-20 h-20 rounded-full mx-auto flex items-center justify-center mb-4 bg-emerald-100 text-emerald-600';
+                title.textContent = 'أداء ممتاز! إلمامك بالمقياس رائع 🎉';
+            } else if (percentage >= 50) {
+                iconBg.className = 'w-20 h-20 rounded-full mx-auto flex items-center justify-center mb-4 bg-amber-100 text-amber-600';
+                title.textContent = 'مستوى جيد! لكن هناك نقاط تحتاج مراجعة 👍';
+            } else {
+                iconBg.className = 'w-20 h-20 rounded-full mx-auto flex items-center justify-center mb-4 bg-rose-100 text-rose-600';
+                title.textContent = 'تحتاج إلى المزيد من المراجعة في هذا المقياس 💪';
+            }
+
+            document.getElementById('result-percentage').textContent = percentage + '%';
+            document.getElementById('result-correct').textContent = correct;
+            document.getElementById('result-wrong').textContent = wrongItems.length;
+
+            const reviewList = document.getElementById('result-review-list');
+            if (wrongItems.length === 0) {
+                reviewList.innerHTML = `<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-5 text-center text-emerald-700 font-bold text-sm">رائع! أجبت على جميع الأسئلة بشكل صحيح، لا توجد نقاط تحتاج مراجعة حالياً.</div>`;
+            } else {
+                reviewList.innerHTML = wrongItems.map(item => `
+                    <div class="bg-rose-50/50 border border-rose-200/80 rounded-xl p-4 space-y-2">
+                        <div class="flex items-center gap-2 text-xs font-bold text-rose-700">
+                            <i data-lucide="book-marked" class="w-4 h-4"></i>
+                            المحاضرة المطلوب مراجعتها: ${item.lesson ? item.lesson.title : 'مراجعة عامة للمقياس'}
+                        </div>
+                        <p class="font-bold text-slate-800 text-sm">${item.question.text}</p>
+                        <div class="text-xs flex flex-col sm:flex-row sm:gap-4 gap-1">
+                            <span class="text-rose-600 font-semibold">إجابتك: ${item.question.options[item.userAns]}</span>
+                            <span class="text-emerald-700 font-bold">الإجابة الصحيحة: ${item.question.options[item.question.correctIndex]}</span>
+                        </div>
+                        ${item.question.tip ? `<p class="text-xs bg-white p-2.5 rounded-lg border border-rose-100 text-slate-600"><strong class="text-amber-600">نصيحة للمراجعة:</strong> ${item.question.tip}</p>` : ''}
+                    </div>
+                `).join('');
+            }
+            lucide.createIcons();
+        }
+
+        // Init
+        window.onload = async function() {
+            await initDB();
+            loadData();
+            updateSidebarProgress();
+            switchView('dashboard');
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
