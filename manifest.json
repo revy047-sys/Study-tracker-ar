@@ -1,0 +1,11 @@
+{
+  "name": "منظم الدراسة الذكي",
+  "short_name": "منظم الدراسة",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/Study-tracker-ar/",
+  "scope": "/Study-tracker-ar/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f172a"
+}
